@@ -1,0 +1,271 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KMÜ Öğrenme Çıktısı Karşılama Analiz Sistemi</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+
+<style>
+  :root{
+    --bg:#0F1923; --panel:#162031; --card:#1E2D42; --border:#2D3F55;
+    --blue:#2563EB; --teal:#0D9488; --amber:#D97706; --rose:#E11D48;
+    --violet:#7C3AED; --green:#059669; --txt:#F0F4F8; --txt2:#94A3B8;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--txt);
+    font-family:"Segoe UI", "DejaVu Sans", Arial, sans-serif;
+    line-height:1.5;
+  }
+  header{
+    background:var(--panel); border-bottom:2px solid var(--teal);
+    padding:18px 28px; display:flex; align-items:center; justify-content:space-between;
+    flex-wrap:wrap; gap:10px; position:sticky; top:0; z-index:50;
+  }
+  header h1{ font-size:18px; margin:0; color:var(--txt); font-weight:600; }
+  header .sub{ color:var(--txt2); font-size:12.5px; margin-top:3px; }
+  .container{ max-width:1180px; margin:0 auto; padding:24px 20px 60px; }
+
+  .upload-card{
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:24px; margin-bottom:24px;
+  }
+  .upload-row{
+    display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px;
+  }
+  .hoca-row{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  }
+  .hoca-row label{ color:var(--txt2); font-size:13px; white-space:nowrap; }
+  select, input[type=text]{
+    background:var(--panel); border:1px solid var(--border); border-radius:6px;
+    color:var(--txt); padding:8px 10px; font-size:13px;
+  }
+  select:focus, input[type=text]:focus{
+    outline:none; border-color:var(--teal);
+  }
+  input[type=file]{
+    background:var(--panel); border:1px solid var(--border); border-radius:6px;
+    color:var(--txt); padding:8px 10px; font-size:13px;
+  }
+  input[type=text]{ width:220px; }
+  button, .btn{
+    background:var(--blue); color:#fff; border:none; border-radius:6px;
+    padding:10px 18px; font-size:13.5px; font-weight:600; cursor:pointer;
+    text-decoration:none; display:inline-block;
+  }
+  button:hover, .btn:hover{ filter:brightness(1.12); }
+  button:disabled{ opacity:0.5; cursor:not-allowed; }
+  .btn.teal{ background:var(--teal); }
+  .btn.amber{ background:var(--amber); }
+  .btn.outline{ background:transparent; border:1px solid var(--border); color:var(--txt2); }
+
+  .flash{ padding:10px 16px; border-radius:6px; margin-bottom:16px; font-size:13.5px; }
+  .flash.success{ background:rgba(5,150,105,0.15); border:1px solid var(--green); color:#8FE3C0; }
+  .flash.error{ background:rgba(225,29,72,0.15); border:1px solid var(--rose); color:#F8B4C0; }
+  .flash.warning{ background:rgba(217,119,6,0.15); border:1px solid var(--amber); color:#F0C070; }
+
+  .kpi-row{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; margin-bottom:26px; }
+  .kpi{ background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; text-align:center; }
+  .kpi .val{ font-size:24px; font-weight:700; }
+  .kpi .lbl{ color:var(--txt2); font-size:12px; margin-top:4px; }
+  .kpi.teal .val{ color:var(--teal); }
+  .kpi.violet .val{ color:var(--violet); }
+  .kpi.amber .val{ color:var(--amber); }
+
+  .section-title{
+    font-size:14.5px; font-weight:700; color:var(--teal);
+    border-left:3px solid var(--teal); padding-left:10px; margin:30px 0 14px;
+    text-transform:uppercase; letter-spacing:0.4px;
+  }
+  .section-title.violet{ color:var(--violet); border-color:var(--violet); }
+  .section-title.amber{ color:var(--amber); border-color:var(--amber); }
+  .section-title.green{ color:var(--green); border-color:var(--green); }
+  .section-title.rose{ color:var(--rose); border-color:var(--rose); }
+
+  .tabs{ display:flex; gap:6px; border-bottom:1px solid var(--border); margin-bottom:20px; flex-wrap:wrap; }
+  .tab-btn{
+    background:transparent; border:none; color:var(--txt2); padding:10px 16px;
+    cursor:pointer; font-size:13.5px; border-bottom:2px solid transparent;
+  }
+  .tab-btn.active{ color:var(--txt); border-bottom-color:var(--teal); font-weight:600; }
+  .tab-panel{ display:none; }
+  .tab-panel.active{ display:block; }
+
+  .chart-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(440px,1fr)); gap:20px; }
+  .chart-card{ background:var(--card); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  .chart-card .chart-wrap{ background:var(--panel); padding:14px; height:300px; position:relative; }
+  .chart-card .yorum{
+    padding:14px 16px; font-size:12.5px; color:var(--txt2);
+    border-top:3px solid var(--teal); background:var(--card);
+  }
+  .chart-card .yorum strong{ color:var(--txt); }
+
+  table{ width:100%; border-collapse:collapse; font-size:13px; }
+  th{ text-align:left; color:var(--txt2); font-size:11.5px; padding:8px 10px; border-bottom:1px solid var(--border); text-transform:uppercase; }
+  td{ padding:9px 10px; border-bottom:1px solid var(--border); vertical-align:top; }
+  .badge{ padding:2px 9px; border-radius:20px; font-size:11px; font-weight:700; }
+  .badge.verygood{ background:rgba(5,150,105,0.25); color:#7CE3B8; }
+  .badge.good{ background:rgba(13,148,136,0.22); color:#7DD9CF; }
+  .badge.mid{ background:rgba(217,119,6,0.18); color:#F0B567; }
+  .badge.low{ background:rgba(225,29,72,0.18); color:#F89AAE; }
+
+  .analiz-card{
+    background:var(--card); border:1px solid var(--border); border-radius:8px;
+    padding:16px 18px; margin-bottom:14px; font-size:13.5px; color:var(--txt); white-space:pre-line;
+  }
+
+  .empty-state{ text-align:center; padding:60px 20px; color:var(--txt2); }
+  .empty-state h2{ color:var(--txt); font-size:20px; margin-bottom:8px; }
+
+  .export-bar{ display:flex; gap:10px; margin:26px 0 6px; flex-wrap:wrap; align-items:center; }
+  .spinner{
+    display:inline-block; width:14px; height:14px; border:2px solid rgba(255,255,255,0.4);
+    border-top-color:#fff; border-radius:50%; animation:spin 0.7s linear infinite; margin-right:6px;
+    vertical-align:-2px;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  footer{ text-align:center; color:var(--border); font-size:11.5px; padding:30px 0 10px; }
+
+  .hoca-badge{
+    background:rgba(37,99,235,0.12); border:1px solid var(--blue); border-radius:6px;
+    padding:6px 14px; font-size:13px; color:var(--txt); display:inline-flex; align-items:center; gap:6px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>KMÜ Öğrenme Çıktısı Karşılama Analiz Sistemi</h1>
+    <div class="sub">Karamanoğlu Mehmetbey Üniversitesi — Sağlık Hizmetleri Meslek Yüksekokulu &nbsp;|&nbsp; Geliştirici: Öğr. Gör. Ömer ÖZTÜRK</div>
+  </div>
+  <button class="btn outline" id="resetBtn" style="display:none;">Yeni PDF Yükle</button>
+</header>
+
+<div class="container">
+
+  <div id="flashArea"></div>
+
+  <div id="uploadSection">
+    <div class="upload-card">
+      <div class="hoca-row" style="margin-bottom:16px;">
+        <label>Ünvan:</label>
+        <select id="unvanSelect">
+          <option value="">— Seçiniz —</option>
+          <option value="Öğr. Gör.">Öğr. Gör.</option>
+          <option value="Dr. Öğr. Üyesi">Dr. Öğr. Üyesi</option>
+          <option value="Doç. Dr.">Doç. Dr.</option>
+          <option value="Prof. Dr.">Prof. Dr.</option>
+          <option value="Arş. Gör.">Arş. Gör.</option>
+          <option value="Arş. Gör. Dr.">Arş. Gör. Dr.</option>
+          <option value="Dr.">Dr.</option>
+        </select>
+        <label>Ad Soyad:</label>
+        <input type="text" id="adInput" placeholder="Adınızı ve soyadınızı girin">
+      </div>
+      <div class="upload-row">
+        <input type="file" id="pdfInput" accept=".pdf">
+        <button id="analyzeBtn">PDF Yükle ve Analiz Et</button>
+      </div>
+    </div>
+    <div class="empty-state">
+      <h2>Ünvanınızı ve adınızı girdikten sonra PDF yükleyin</h2>
+      <p>KMÜ öğrenme çıktısı karşılama PDF raporunuzu yukarıdan seçin.</p>
+    </div>
+  </div>
+
+  <div id="resultSection" style="display:none;">
+
+    <div style="display:flex; align-items:center; gap:14px; margin-bottom:8px; flex-wrap:wrap;">
+      <div class="hoca-badge" id="hocaBadge"></div>
+    </div>
+
+    <div class="kpi-row" id="kpiRow"></div>
+    <p id="metaInfo" style="color:var(--txt2); font-size:13px; margin-top:-14px;"></p>
+
+    <div class="export-bar">
+      <button class="btn teal" id="exportPdfBtn">📄 PDF Rapor İndir</button>
+      <button class="btn amber" id="exportWordBtn">📝 Word Rapor İndir</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="grafikler">📊 Grafikler</button>
+      <button class="tab-btn" data-tab="oc">🎯 ÖÇ Detayı</button>
+      <button class="tab-btn" data-tab="analiz">📋 Analiz Raporu</button>
+      <button class="tab-btn" data-tab="pc">📌 Program Çıktıları</button>
+    </div>
+
+    <div class="tab-panel active" id="tab-grafikler">
+      <div class="chart-grid" id="chartGrid"></div>
+    </div>
+
+    <div class="tab-panel" id="tab-oc">
+      <p style="color:var(--txt2); font-size:12px; font-style:italic;">
+        * Karşılama % = Gerçekleşen Puan / Teorik Pay × 100
+      </p>
+      <table id="ocTable">
+        <thead><tr><th>ÖÇ</th><th>Teorik Pay</th><th>Gerçekleşen</th><th>Karşılama %</th><th>Durum</th><th>Açıklama</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="tab-panel" id="tab-analiz">
+      <div class="section-title">Genel Değerlendirme</div>
+      <div class="analiz-card" id="analizGenel"></div>
+      <div class="section-title violet">Öğrenme Çıktısı Analizi</div>
+      <div class="analiz-card" id="analizOc"></div>
+      <div class="section-title amber">DŞPO Değerlendirmesi</div>
+      <div class="analiz-card" id="analizDspo"></div>
+      <div class="section-title amber">Analiz Değerlendirme</div>
+      <div class="analiz-card" id="analizDegerlendirme"></div>
+      <div class="section-title green">Gelecek Yıl İçin Öneriler ve Eylem Planı</div>
+      <div class="analiz-card" id="analizPlan"></div>
+    </div>
+
+    <div class="tab-panel" id="tab-pc"></div>
+
+  </div>
+
+</div>
+
+<footer>KMÜ Öğrenme Çıktısı Karşılama Analiz Sistemi © Karamanoğlu Mehmetbey Üniversitesi</footer>
+
+<script src="parser.js"></script>
+<script src="analysis.js"></script>
+<script src="charts.js"></script>
+<script src="dejavu_font.js"></script>
+<script src="dejavu_font_bold.js"></script>
+<script src="export_pdf.js"></script>
+<script src="export_word.js"></script>
+<script src="main.js"></script>
+<script>
+(function checkLibraries() {
+  const missing = [];
+  if (typeof pdfjsLib === "undefined") missing.push("PDF.js (PDF okuma)");
+  if (typeof Chart === "undefined") missing.push("Chart.js (grafikler)");
+  if (typeof window.jspdf === "undefined") missing.push("jsPDF (PDF export)");
+  if (typeof window.docx === "undefined") missing.push("docx.js (Word export)");
+  if (typeof saveAs === "undefined") missing.push("FileSaver.js (dosya indirme)");
+  if (missing.length) {
+    const area = document.getElementById("flashArea");
+    const div = document.createElement("div");
+    div.className = "flash error";
+    div.innerHTML =
+      "<strong>Bazı kütüphaneler yüklenemedi:</strong> " + missing.join(", ") +
+      ". İnternet bağlantınızı kontrol edip sayfayı yenileyin (F5).";
+    if (area) { area.innerHTML = ""; area.appendChild(div); }
+    document.getElementById("analyzeBtn").disabled = true;
+  }
+})();
+</script>
+
+</body>
+</html>
